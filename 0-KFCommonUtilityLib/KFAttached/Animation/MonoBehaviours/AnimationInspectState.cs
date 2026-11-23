@@ -33,7 +33,7 @@ public class AnimationInspectState : StateMachineBehaviour
         }
         else
         {
-            if (animator.IsInTransition(layerIndex))
+            if (wrapper.IsInTransition(layerIndex))
             {
                 var transInfo = wrapper.GetAnimatorTransitionInfo(layerIndex);
                 if (transInfo.IsUserName(inspectName) && transInfo.normalizedTime < finishTime)

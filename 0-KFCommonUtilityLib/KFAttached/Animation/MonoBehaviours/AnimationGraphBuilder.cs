@@ -66,7 +66,6 @@ public class AnimationGraphBuilder : MonoBehaviour
         animator.logWarnings = false;
         VanillaWrapper = new AnimatorWrapper(animator);
         WeaponWrapper = new AnimatorWrapper(null);
-        parameters = animator.parameters;
         UpdateParamMapping();
         vanillaAvatar = animator.avatar;
 #if NotEditor
@@ -83,11 +82,12 @@ public class AnimationGraphBuilder : MonoBehaviour
         paramMapping.Clear();
         paramMappingDebug.Clear();
         var paramList = new List<AnimatorControllerParameter>();
-        paramList.AddRange(animator.parameters);
         for (int i = 0; i < VanillaWrapper.GetParameterCount(); i++)
         {
-            paramMapping.Add(VanillaWrapper.GetParameter(i).nameHash, ParamInWrapper.Vanilla);
-            paramMappingDebug.Add(VanillaWrapper.GetParameter(i).name, ParamInWrapper.Vanilla);
+            var param = VanillaWrapper.GetParameter(i);
+            paramList.Add(param);
+            paramMapping.Add(param.nameHash, ParamInWrapper.Vanilla);
+            paramMappingDebug.Add(param.name, ParamInWrapper.Vanilla);
         }
         if (WeaponWrapper != null && WeaponWrapper.IsValid)
         {

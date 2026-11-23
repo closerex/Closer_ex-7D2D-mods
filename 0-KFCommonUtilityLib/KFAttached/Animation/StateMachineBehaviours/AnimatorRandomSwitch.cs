@@ -31,7 +31,7 @@ public class AnimatorRandomSwitch : StateMachineBehaviour
             cur += stateHits[i];
             if (cur > rand && !found)
             {
-                animator.SetInteger(parameter, i);
+                animator.SetWrappedInt(Animator.StringToHash(parameter), i);
                 found = true;
                 stateHits[i] = 1;
             }

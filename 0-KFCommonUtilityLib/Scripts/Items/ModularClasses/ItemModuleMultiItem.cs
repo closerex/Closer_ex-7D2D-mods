@@ -443,6 +443,7 @@ public class ItemModuleMultiItem
             return flag;
         }
 
+        // In 3.2 both inventory data objects read the model from the same inventory slot.
         public void SetBoundParams()
         {
             if (boundInvData == null)

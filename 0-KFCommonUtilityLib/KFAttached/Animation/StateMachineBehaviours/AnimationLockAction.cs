@@ -10,8 +10,10 @@ public class AnimationLockAction : StateMachineBehaviour
 #if NotEditor
     private AnimationTargetsAbs targets;
     private EntityAlive player;
+    private IAnimatorWrapper weapon;
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
+        weapon = animator.GetItemAnimatorWrapper();
         player = animator.GetComponentInParent<EntityAlive>();
         targets = AnimationRiggingManager.GetActiveRigTargetsFromPlayer(player);
         if (!targets)
@@ -32,7 +34,7 @@ public class AnimationLockAction : StateMachineBehaviour
     {
         if (string.IsNullOrEmpty(exitTransitionName))
             return;
-        var info = animator.GetAnimatorTransitionInfo(0);
+        var info = weapon.GetAnimatorTransitionInfo(layerIndex);
         
         if (!info.IsUserName(exitTransitionName))
             return;

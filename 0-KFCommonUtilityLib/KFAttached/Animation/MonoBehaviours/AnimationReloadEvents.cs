@@ -281,16 +281,12 @@ public class AnimationReloadEvents : MonoBehaviour, IPlayableGraphRelated
             actionData.invData.holdingEntity.inventory.Execute(1, false, null);
             actionData.invData.holdingEntity.inventory.Execute(1, true, null);
         }
-        if (animator.GetCurrentAnimatorClipInfo(0).Length != 0 && animator.GetCurrentAnimatorClipInfo(0)[0].clip.events.Length == 0)
+        if (actionRanged.SoundReload != null)
         {
-            if (actionRanged.SoundReload != null)
-            {
+            var weapon = animator.GetItemAnimatorWrapper();
+            bool HasClipWithoutEvents(AnimatorClipInfo[] clips) => clips.Length != 0 && clips[0].clip.events.Length == 0;
+            if (HasClipWithoutEvents(weapon.GetCurrentAnimatorClipInfo(0)) || HasClipWithoutEvents(weapon.GetNextAnimatorClipInfo(0)))
                 player.PlayOneShot(actionRanged.SoundReload.Value, false);
-            }
-        }
-        else if (animator.GetNextAnimatorClipInfo(0).Length != 0 && animator.GetNextAnimatorClipInfo(0)[0].clip.events.Length == 0 && actionRanged.SoundReload != null)
-        {
-            player.PlayOneShot(actionRanged.SoundReload.Value, false);
         }
 
         ItemValue itemValue = actionData.invData.itemValue;

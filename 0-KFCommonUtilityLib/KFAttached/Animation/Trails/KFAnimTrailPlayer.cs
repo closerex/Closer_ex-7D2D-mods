@@ -20,6 +20,7 @@ public sealed class KFAnimTrailPlayer : MonoBehaviour
         public int entry, layer, state, cycle, generation, nextSample;
         public float lastSampleTime = float.NegativeInfinity;
         public bool emitting = true;
+        public IAnimatorWrapper weapon;
         public KFAnimTrailClip definition;
         public KFAnimTrailProfile profile;
         public Transform first, control, second;
@@ -68,11 +69,13 @@ public sealed class KFAnimTrailPlayer : MonoBehaviour
         KFAnimTrailClip definition = data.trails[entry];
         if (definition == null || !definition.IsValid() || message.animatorClipInfo.clip != definition.clip) return;
         int state = message.animatorStateInfo.fullPathHash;
-        int layer = FindLayer(state);
+        var weapon = animator.GetItemAnimatorWrapper();
+        if (!weapon.IsValid) return;
+        int layer = FindLayer(weapon, state);
         if (layer < 0) return;
-        if (animator.IsInTransition(layer))
+        if (weapon.IsInTransition(layer))
         {
-            var incoming = animator.GetNextAnimatorStateInfo(layer);
+            var incoming = weapon.GetNextAnimatorStateInfo(layer);
             if (incoming.fullPathHash != state || Mathf.Abs(incoming.normalizedTime - message.animatorStateInfo.normalizedTime) > 0.001f) return;
         }
         int cycle = Mathf.FloorToInt(message.animatorStateInfo.normalizedTime);
@@ -106,7 +109,7 @@ public sealed class KFAnimTrailPlayer : MonoBehaviour
             tilingDistance = source.tilingDistance * rootScale
         };
         var stroke = new Stroke {
-            entry = entry, state = state, layer = layer, cycle = cycle, generation = ++nextGeneration, definition = definition, profile = profile,
+            entry = entry, state = state, layer = layer, cycle = cycle, generation = ++nextGeneration, weapon = weapon, definition = definition, profile = profile,
             first = first, control = control, second = second, geometry = new KFAnimTrailMesh(),
             previousClipTime = definition.startTime, previousTime = now - Math.Max(0, clipTime - definition.startTime) / rate,
             previousRoot = skeletonRoot.localToWorldMatrix, previousRootPosition = skeletonRoot.position
@@ -139,25 +142,26 @@ public sealed class KFAnimTrailPlayer : MonoBehaviour
         // Normally LateUpdate consumes the last samples and closes the window. Never erase its live tail here.
     }
 
-    private int FindLayer(int state)
+    private static int FindLayer(IAnimatorWrapper weapon, int state)
     {
-        for (int layer = 0; layer < animator.layerCount; layer++)
-            if ((animator.IsInTransition(layer) && animator.GetNextAnimatorStateInfo(layer).fullPathHash == state) ||
-                animator.GetCurrentAnimatorStateInfo(layer).fullPathHash == state) return layer;
+        for (int layer = 0, count = weapon.GetLayerCount(); layer < count; layer++)
+            if ((weapon.IsInTransition(layer) && weapon.GetNextAnimatorStateInfo(layer).fullPathHash == state) ||
+                weapon.GetCurrentAnimatorStateInfo(layer).fullPathHash == state) return layer;
         return -1;
     }
 
     private bool TryClipTime(Stroke stroke, out float time)
     {
         time = 0;
-        if (animator == null || !animator.isActiveAndEnabled || stroke.layer >= animator.layerCount) return false;
+        var weapon = stroke.weapon;
+        if (animator == null || !animator.isActiveAndEnabled || !weapon.IsValid || stroke.layer >= weapon.GetLayerCount()) return false;
         AnimatorStateInfo state;
-        if (animator.IsInTransition(stroke.layer))
+        if (weapon.IsInTransition(stroke.layer))
         {
-            state = animator.GetNextAnimatorStateInfo(stroke.layer);
+            state = weapon.GetNextAnimatorStateInfo(stroke.layer);
             if (state.fullPathHash != stroke.state) return false; // interrupted outgoing attack, keep only its tail
         }
-        else state = animator.GetCurrentAnimatorStateInfo(stroke.layer);
+        else state = weapon.GetCurrentAnimatorStateInfo(stroke.layer);
         if (state.fullPathHash != stroke.state || Mathf.FloorToInt(state.normalizedTime) != stroke.cycle) return false;
         time = (state.normalizedTime - stroke.cycle) * stroke.definition.clip.length;
         return time >= stroke.previousClipTime - 0.00001f;
