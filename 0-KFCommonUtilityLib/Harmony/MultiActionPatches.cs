@@ -1808,23 +1808,37 @@ namespace KFCommonUtilityLib.Harmony
                             var lbl_end = generator.DefineLabel();
                             codes[j + 4].WithLabels(lbl_end);
 
-                            // delay finish switching item
+                            var fld_entity = AccessTools.Field(typeof(Hand), nameof(Hand.entity));
+                            var fld_switching = AccessTools.Field(typeof(Hand), nameof(Hand.isSwitching));
+                            var lbl_continue = generator.DefineLabel();
+                            codes[j + 12].WithLabels(lbl_continue);
                             codes.InsertRange(j + 12, new[]
                             {
                                 new CodeInstruction(OpCodes.Ldloc_1),
+                                new CodeInstruction(OpCodes.Ldfld, fld_entity),
+                                new CodeInstruction(OpCodes.Isinst, typeof(EntityPlayerLocal)),
+                                new CodeInstruction(OpCodes.Brfalse_S, lbl_continue),
+                                new CodeInstruction(OpCodes.Ldloc_1),
                                 new CodeInstruction(OpCodes.Ldc_I4_0),
-                                new CodeInstruction(OpCodes.Stfld, AccessTools.Field(typeof(Hand), nameof(Hand.isSwitching)))
+                                new CodeInstruction(OpCodes.Stfld, fld_switching)
                             });
 
-                            // insert before the yield wait
+                            // NPCs have already completed the transition; preserve their native wait without relocking.
+                            var lbl_vanilla_wait = generator.DefineLabel();
+                            var waitLabels = codes[j - 3].ExtractLabels();
+                            codes[j - 3].WithLabels(lbl_vanilla_wait);
                             var lbd_new = generator.DeclareLocal(typeof(ItemModuleTrueHolster.TrueHolsterData));
                             codes.InsertRange(j - 3, new[]
                             {
-                                new CodeInstruction(OpCodes.Ldnull).WithLabels(codes[j - 3].ExtractLabels()),
+                                new CodeInstruction(OpCodes.Ldloc_1).WithLabels(waitLabels),
+                                new CodeInstruction(OpCodes.Ldfld, fld_entity),
+                                new CodeInstruction(OpCodes.Isinst, typeof(EntityPlayerLocal)),
+                                new CodeInstruction(OpCodes.Brfalse, lbl_vanilla_wait),
+                                new CodeInstruction(OpCodes.Ldnull),
                                 new CodeInstruction(OpCodes.Stloc_S, lbd_new),
                                 new CodeInstruction(OpCodes.Ldloc_1),
                                 new CodeInstruction(OpCodes.Ldc_I4_1),
-                                new CodeInstruction(OpCodes.Stfld, AccessTools.Field(typeof(Hand), nameof(Hand.isSwitching))),
+                                new CodeInstruction(OpCodes.Stfld, fld_switching),
                                 // check if use true holster
                                 new CodeInstruction(OpCodes.Ldloc_1),
                                 new CodeInstruction(OpCodes.Ldloca_S, lbd_new),
