@@ -268,7 +268,7 @@ public static class ItemActionBlockingPatches
             if (multiInvData.boundItemClass?.Actions[2] is ItemActionBlocking blockingAction && multiInvData.boundInvData?.actionData[2] is ItemActionBlocking.ItemActionBlockingData blockingData)
             {
                 var prevData = __instance.MinEventContext.ItemActionData;
-                multiInvData.SetBoundParams();
+                multiInvData.SetBoundParams(syncModel: true);
                 __instance.MinEventContext.ItemActionData = blockingData;
                 __instance.MinEventContext.Other = attacker;
 

@@ -198,16 +198,8 @@ namespace KFCommonUtilityLib
                    "the same executable with the same launch arguments.";
         }
 
-        /// <summary>
-        /// 专用服务器的确认流程。要点：
-        ///   1. 不静默退出——先把完整原因写进日志。
-        ///   2. Windows 服务器的控制台本身就是 WinForms 窗体（WinFormConnection : Form），
-        ///      官方关窗确认也用 MessageBox，所以这里弹 Yes/No。
-        ///   3. Linux/macOS 服务器没有窗体；只有 stdin 连着终端时才读一行确认，
-        ///      否则（systemd/容器/重定向）直接退出并给出确切的旁路指令，绝不挂起等待。
-        ///   4. 无论哪个平台，选“否”一律直接退出：不允许带病运行。
-        ///   5. 未设置 <see cref="RepairConsentVariable"/> 时绝不修改游戏程序集。
-        /// </summary>
+        // Linux startup scripts may run without a terminal; explicit repair consent is enough.
+        // Other dedicated targets retain their existing confirmation behavior.
         private static void ShowServerDecisionDialog(CompatibilityResult result)
         {
             var needsRepair = result.State == CompatibilityState.NeedsRepair;
@@ -217,8 +209,25 @@ namespace KFCommonUtilityLib
                 Log.Error("[KFCommonUtilityLib] Refusing to modify the game assembly: " +
                           RepairConsentVariable + " is not set to 1.");
                 Log.Error("[KFCommonUtilityLib] To authorize the repair, start the server with " +
-                          RepairConsentVariable + "=1 and confirm again.");
+                          RepairConsentVariable + "=1.");
                 QuitForIncompatibility(result, 3);
+                return;
+            }
+
+            if (Application.platform == RuntimePlatform.LinuxServer ||
+                Application.platform == RuntimePlatform.LinuxPlayer)
+            {
+                if (needsRepair)
+                {
+                    Log.Out("[KFCommonUtilityLib] Starting unattended assembly repair authorized by " +
+                            RepairConsentVariable + "=1.");
+                    StartRepairAndQuit(result);
+                }
+                else
+                {
+                    QuitForIncompatibility(result, 5);
+                }
+
                 return;
             }
 

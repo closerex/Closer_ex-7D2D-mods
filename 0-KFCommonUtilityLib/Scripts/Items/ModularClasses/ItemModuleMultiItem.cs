@@ -443,13 +443,19 @@ public class ItemModuleMultiItem
             return flag;
         }
 
-        public void SetBoundParams()
+        public void SetBoundParams(bool syncModel = false)
         {
             if (boundInvData == null)
             {
                 return;
             }
             useBound = true;
+            if (syncModel)
+            {
+                var hand = originalData.holdingEntity.Hand;
+                if (!hand.IsSwitching && ReferenceEquals(hand.equipped, originalData))
+                    boundInvData.heldModel = originalData.heldModel;
+            }
             var param = originalData.holdingEntity.MinEventContext;
             param.ItemInventoryData = boundInvData;
             param.ItemValue = boundInvData.itemStack.itemValue;
@@ -470,6 +476,7 @@ public class ItemModuleMultiItem
             {
                 return;
             }
+            boundInvData.heldModel = default;
             this.useBound = prevUseBound;
             var param = originalData.holdingEntity.MinEventContext;
             param.ItemInventoryData = originalData;

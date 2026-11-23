@@ -14,6 +14,7 @@ public class AnimationHolsterState : StateMachineBehaviour
 
 #if NotEditor
     private EntityPlayerLocal player;
+    private IAnimatorWrapper weapon;
     private ItemModuleTrueHolster.TrueHolsterData holsterData;
     private static readonly int holsterSpeedHash = Animator.StringToHash("WeaponHolsterSpeed");
 
@@ -47,8 +48,9 @@ public class AnimationHolsterState : StateMachineBehaviour
             {
                 holsterData.IsUnholstering = true;
             }
+            weapon = animator.GetItemAnimatorWrapper();
             float holsterSpeed = Mathf.Max(0.1f, EffectManager.GetValue(CustomEnums.WeaponHolsterSpeed, invData.itemValue, 1, player));
-            animator.SetFloat(holsterSpeedHash, holsterSpeed);
+            animator.SetWrappedFloat(holsterSpeedHash, holsterSpeed);
         }
     }
 
@@ -56,7 +58,7 @@ public class AnimationHolsterState : StateMachineBehaviour
     {
         if (holsterData != null && !string.IsNullOrEmpty(exitTransitionName))
         {
-            var info = animator.GetAnimatorTransitionInfo(layerIndex);
+            var info = weapon.GetAnimatorTransitionInfo(layerIndex);
             if (info.IsUserName(exitTransitionName))
             {
                 if (holsterData != null)

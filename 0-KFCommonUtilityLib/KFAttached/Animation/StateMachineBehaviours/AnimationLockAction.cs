@@ -10,10 +10,12 @@ public class AnimationLockAction : StateMachineBehaviour
     public string exitTransitionName = "LockStateExit";
 #if NotEditor
     private readonly List<ActionModuleAnimationLocked.AnimationLockedData> lockedData = new();
+    private IAnimatorWrapper weapon;
 
     public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
         UnlockActions();
+        weapon = animator.GetItemAnimatorWrapper();
         var player = animator.GetComponentInParent<EntityAlive>();
         var targets = AnimationRiggingManager.GetActiveRigTargetsFromPlayer(player);
         if (!targets || targets.InventoryData == null)
@@ -31,7 +33,7 @@ public class AnimationLockAction : StateMachineBehaviour
 
     public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (!string.IsNullOrEmpty(exitTransitionName) && animator.GetAnimatorTransitionInfo(0).IsUserName(exitTransitionName))
+        if (!string.IsNullOrEmpty(exitTransitionName) && weapon.GetAnimatorTransitionInfo(layerIndex).IsUserName(exitTransitionName))
             UnlockActions();
     }
 

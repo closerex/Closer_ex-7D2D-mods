@@ -185,7 +185,7 @@ public class AnimationCustomMeleeAttackState : StateMachineBehaviour
                 || !slotGurad.IsValid(entity) || entity.IsDead()) break;
 
             bool isValidAlternative = IsAlternative && multiInvData is { boundInvData: not null };
-            var prevData = SetParams(isValidAlternative);
+            var prevData = SetParams(isValidAlternative, syncModel: true);
             var data = entity.inventory.holdingItemData.actionData[actionIndex]
                 as ItemActionDynamicMelee.ItemActionDynamicMeleeData;
             if (data == null || (i > 0 && !CheckMeleeRunning(data)))
@@ -293,7 +293,7 @@ public class AnimationCustomMeleeAttackState : StateMachineBehaviour
             if (!GrazeAsRaycast || UseRaycast)
             {
                 bool isValidAlternative = IsAlternative && multiInvData is { boundInvData: not null };
-                var prevData = SetParams(isValidAlternative);
+                var prevData = SetParams(isValidAlternative, syncModel: true);
                 var action = entity.inventory.holdingItem.Actions[actionIndex] as ItemActionDynamicMelee;
                 if (action != null)
                 {
@@ -405,7 +405,7 @@ public class AnimationCustomMeleeAttackState : StateMachineBehaviour
         {
             if (!slotGurad.IsValid(entity) || entity.IsDead()) break;
 
-            prevData = SetParams(isValidAlternative);
+            prevData = SetParams(isValidAlternative, syncModel: true);
             float deltaUseTimes = 0f;
             if (entity.inventory.holdingItem.Actions[actionIndex] is ItemActionDynamicMelee action
                 && data.invData.itemValue.PercentUsesLeft > 0f
@@ -682,12 +682,12 @@ public class AnimationCustomMeleeAttackState : StateMachineBehaviour
         }
     }
 
-    private ItemActionData SetParams(bool isValidAlternative)
+    private ItemActionData SetParams(bool isValidAlternative, bool syncModel = false)
     {
         ItemActionData prevData = entity.MinEventContext.ItemActionData;
         if (isValidAlternative)
         {
-            multiInvData.SetBoundParams();
+            multiInvData.SetBoundParams(syncModel);
         }
         entity.MinEventContext.ItemActionData = entity.inventory.holdingItemData.actionData[actionIndex];
         return prevData;
